@@ -15,7 +15,11 @@ jobs:
       - name: Create the Android project
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/example/axes
-          cp twelve-axes-offline.html app/src/main/assets/index.html
+          unzip -oq '*.zip' -d src
+          D=$(find src -type d -name 12axes | head -1)
+          cp -r "$D"/. app/src/main/assets/
+          cp "$D"/../LICENSE app/src/main/assets/
+          sed -i "s#\.\./12axes\.html#index.html#g; s#https://politicaltests\.github\.io/'#index.html'#g" app/src/main/assets/*.html
           cat > settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -27,7 +31,7 @@ jobs:
               namespace 'com.example.axes'
               compileSdk 35
               defaultConfig {
-                  applicationId 'com.example.axes'
+                  applicationId 'com.example.axes12'
                   minSdk 29
                   targetSdk 34
                   versionCode 1
@@ -37,7 +41,7 @@ jobs:
           X
           cat > app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application android:label="Twelve Axes" android:theme="@android:style/Theme.DeviceDefault.DayNight">
+              <application android:label="12Axes" android:theme="@android:style/Theme.DeviceDefault.DayNight">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:configChanges="orientation|screenSize|uiMode">
                       <intent-filter>
@@ -53,10 +57,16 @@ jobs:
           import android.app.Activity;
           import android.os.Bundle;
           import android.webkit.WebView;
+          import android.webkit.WebViewClient;
           public class MainActivity extends Activity {
+              private WebView w;
+              @Override public void onBackPressed() {
+                  if (w.canGoBack()) w.goBack(); else super.onBackPressed();
+              }
               @Override protected void onCreate(Bundle b) {
                   super.onCreate(b);
-                  WebView w = new WebView(this);
+                  w = new WebView(this);
+                  w.setWebViewClient(new WebViewClient());
                   w.getSettings().setJavaScriptEnabled(true);
                   w.getSettings().setDomStorageEnabled(true);
                   w.loadUrl("file:///android_asset/index.html");
