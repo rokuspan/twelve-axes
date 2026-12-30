@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twelve Axes</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f6;--fg:#172033;--card:#fff;--a:#2949a8;--b:#c4671d}
+@media(prefers-color-scheme:dark){:root{--bg:#131a29;--fg:#e9edf6;--card:#1e2739;--a:#8ea6f0;--b:#f0a35e}}
+body{margin:0 auto;max-width:34rem;padding:1.25rem;background:var(--bg);color:var(--fg);font:1.05rem/1.5 system-ui,sans-serif}
+h1{font:700 2rem/1.15 Georgia,serif}
+button{display:block;width:100%;margin:.5rem 0;padding:.85rem;border:2px solid var(--a);border-radius:.5rem;background:var(--card);color:var(--fg);font:inherit;text-align:left}
+button.on{background:var(--a);color:var(--bg)}
+progress{width:100%;accent-color:var(--a)}
+.q{font:1.4rem/1.4 Georgia,serif;min-height:6em}
+.ax{margin:1.1rem 0}.ends{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem}
+.bar{height:.9rem;background:var(--b);border-radius:.3rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+</style></head><body><main id="app"></main>
+<script>
+// [left pole, right pole, statements]; a leading "-" means agreeing favors the right pole
+const AXES=[
+["Federal","Unitary",["Local regions should be able to set their own laws on most matters.","-National standards are better than rules that differ from region to region.","Towns and provinces should control more of the tax money raised there."]],
+["Democratic","Autocratic",["Leaders should be removable through regular, free elections.","-A strong leader should be able to act without waiting for parliament.","Major decisions deserve wide public input, even if that slows them down."]],
+["Liberty","Security",["Private messages should stay private, even if that makes some crimes harder to solve.","-Police should have broad powers to prevent threats.","People should be free to protest even when it disrupts daily life."]],
+["Nationalist","Internationalist",["My country’s interests should come before global ones.","-International bodies should be able to bind national governments on shared problems.","Keeping national independence matters more than joining larger unions."]],
+["Militarist","Pacifist",["A powerful military is essential to keeping peace.","-Defense budgets should be cut in favor of civilian needs.","Using force abroad is sometimes the right choice."]],
+["Assimilation","Multicultural",["Newcomers should adopt the main culture of the country they move to.","-A society is richer when groups keep their own languages and customs.","Public institutions should promote one shared identity."]],
+["Collective ownership","Private ownership",["Essential utilities should be publicly or cooperatively owned.","-Businesses are best run by private owners.","Workers should have an ownership share in the firms they work for."]],
+["Planned economy","Free market",["Government should direct investment toward chosen industries.","-Prices should be set by supply and demand, not officials.","Markets need strong regulation to serve the public."]],
+["Protectionist","Free trade",["Tariffs are a good way to protect local jobs.","-Goods should cross borders with as few barriers as possible.","A country should produce its key supplies at home, even at higher cost."]],
+["Secular","Religious",["Religion should be kept out of lawmaking.","-Religious values should guide public policy.","Public schools should not promote any faith."]],
+["Progressive","Traditional",["Social customs should change as society learns more.","-Long-standing traditions deserve protection from rapid change.","The law should recognize many kinds of family equally."]],
+["Accelerate technology","Bioconservative",["New technology should be developed quickly, with problems fixed as they appear.","-Human genetic enhancement should be banned.","Artificial intelligence is worth pursuing despite its risks."]]];
+const Q=[];for(let r=0;r<3;r++)AXES.forEach((a,i)=>{const s=a[2][r],n=s[0]==="-";Q.push({i,t:n?s.slice(1):s,d:n?-1:1})});
+const CH=[["Strongly agree",1],["Agree",.5],["Neutral or unsure",0],["Disagree",-.5],["Strongly disagree",-1]];
+let ans=[],n=0;
+try{const s=JSON.parse(localStorage.getItem("axes12"));if(Array.isArray(s)){ans=s.slice(0,Q.length);n=ans.length}}catch(e){}
+const app=document.getElementById("app");
+const save=()=>{try{localStorage.setItem("axes12",JSON.stringify(ans))}catch(e){}};
+function el(tag,text,cls,to=app){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;to.append(e);return e}
+function btn(text,fn,cls){el("button",text,cls).onclick=fn}
+function show(){
+ app.textContent="";scrollTo(0,0);
+ if(n>=Q.length)return results();
+ el("h1","Twelve Axes");
+ el("p",`Question ${n+1} of ${Q.length}`);
+ const p=el("progress");p.max=Q.length;p.value=n;
+ el("p",Q[n].t,"q");
+ CH.forEach(([label,v])=>btn(label,()=>{ans[n]=v;n++;save();show()},ans[n]===v?"on":""));
+ if(n)btn("Back",()=>{n--;show()});
+}
+function results(){
+ el("h1","Your results");
+ AXES.forEach((a,i)=>{
+  let sum=0;Q.forEach((q,k)=>{if(q.i===i)sum+=ans[k]*q.d});
+  const left=Math.round(50+sum/3*50),box=el("div","","ax"),ends=el("div","","ends",box);
+  el("span",`${a[0]} ${left}%`,"",ends);el("span",`${100-left}% ${a[1]}`,"",ends);
+  el("i","","",el("div","","bar",box)).style.width=left+"%";
+ });
+ btn("Change my answers",()=>{n=Q.length-1;show()});
+ btn("Start again",()=>{ans=[];n=0;save();show()});
+}
+show();
+</script></body></html>
